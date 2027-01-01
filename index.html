@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>a gift for you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  :root{
+    --cream:#f7ecdd;
+    --cream-2:#f1e2cf;
+    --ink:#4a3628;
+    --ink-soft:#7d6553;
+    --line:#dcc6ac;
+    --pink:#c9717f;
+    --shadow:0 18px 50px rgba(60,32,16,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:#241610;color:var(--ink);
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Inter,system-ui,sans-serif;
+    overflow:hidden;-webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #vignette{
+    position:fixed;inset:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse 82% 74% at 50% 44%, rgba(0,0,0,0) 46%, rgba(38,18,8,.24) 84%, rgba(28,12,6,.46) 100%);
+    mix-blend-mode:multiply;
+  }
+  #warm{
+    position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 60% 50% at 38% 30%, rgba(255,196,132,.10), rgba(255,170,90,0) 70%);
+    mix-blend-mode:screen;
+  }
+
+  /* ---------- intro ---------- */
+  #intro{
+    position:fixed;inset:0;z-index:40;display:grid;place-items:center;
+    background:var(--cream);cursor:pointer;
+    transition:opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1);
+  }
+  #intro.is-gone{opacity:0;transform:scale(1.06);pointer-events:none}
+  #intro .bouquet{
+    position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;
+  }
+  #intro .bouquet img{
+    max-width:min(92vw,820px);max-height:82vh;width:auto;height:auto;object-fit:contain;
+    animation:bloomIn 14s ease-out forwards;
+  }
+  @keyframes bloomIn{
+    0%{transform:scale(.62) translateY(4%);opacity:0}
+    12%{opacity:1}
+    100%{transform:scale(1.16) translateY(-1%)}
+  }
+  #intro .slot-empty{
+    width:min(64vmin,520px);aspect-ratio:3/4;border-radius:18px;
+    border:2px dashed #d8b795;background:#f4e7d7;display:grid;place-items:center;
+    color:#b58f6b;font:600 15px ui-monospace,Menlo,monospace;text-align:center;line-height:1.7;
+  }
+  #intro .hint{
+    position:absolute;bottom:max(30px,env(safe-area-inset-bottom));
+    padding:8px 14px;border-radius:999px;
+    background:radial-gradient(ellipse at 50% 50%, rgba(250,242,232,.92), rgba(250,242,232,0));
+    display:flex;flex-direction:column;align-items:center;gap:14px;
+  }
+  .pill{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:12px 22px;border-radius:999px;
+    background:rgba(255,252,246,.86);backdrop-filter:blur(10px);
+    box-shadow:0 10px 26px rgba(90,55,30,.16), inset 0 0 0 1px rgba(255,255,255,.7);
+    font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8a6b52;
+    animation:pulse 3.4s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  #intro .tiny{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#b79a7f}
+
+  /* ---------- world ui ---------- */
+  #world-ui{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .9s ease .5s}
+  #world-ui.is-on{opacity:1}
+  #world-ui > *{pointer-events:auto}
+
+  #music{
+    position:fixed;z-index:35;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:6px;padding:7px 8px 7px 16px;border-radius:999px;
+    background:rgba(58,44,32,.62);backdrop-filter:blur(14px) saturate(1.1);
+    box-shadow:0 10px 30px rgba(20,10,4,.35), inset 0 0 0 1px rgba(255,225,190,.16);
+    color:#f6e7d4;font-size:12px;letter-spacing:.02em;white-space:nowrap;
+  }
+  #music .note{width:14px;height:14px;opacity:.75}
+  #music .title{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+  #music button{
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    color:#f6e7d4;opacity:.8;transition:opacity .2s, background .2s;
+  }
+  #music button:hover{opacity:1;background:rgba(255,235,210,.14)}
+  #music .play{width:34px;height:34px;background:rgba(255,240,220,.18)}
+  #music.is-silent{opacity:.62}
+  #music.is-silent .play{opacity:.45}
+
+  #controls{
+    position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:10px;
+  }
+  .ctrl{
+    display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;
+    background:rgba(58,44,32,.58);backdrop-filter:blur(14px);
+    box-shadow:0 10px 26px rgba(20,10,4,.3), inset 0 0 0 1px rgba(255,225,190,.14);
+    color:#f6e7d4;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    transition:transform .18s ease, background .2s;
+  }
+  .ctrl:hover{transform:translateY(-2px);background:rgba(72,54,40,.7)}
+  .ctrl svg{width:15px;height:15px}
+  .ctrl.is-muted{opacity:.55}
+  #laptop-play{
+    position:absolute;left:50%;top:calc(50% + 118px);transform:translate(-50%,0);
+    font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#f3ddc4;
+    opacity:0;transition:opacity .3s;pointer-events:none;
+  }
+  #laptop-play.is-on{opacity:.75}
+
+  /* ---------- modals ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:22px;
+    background:rgba(30,16,8,.5);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .35s ease;
+  }
+  .modal.is-on{opacity:1;pointer-events:auto}
+  .modal .card{
+    position:relative;width:min(760px,94vw);max-height:88vh;overflow:auto;
+    background:var(--cream);border-radius:22px;box-shadow:var(--shadow);
+    transform:translateY(14px) scale(.985);transition:transform .4s cubic-bezier(.2,.8,.2,1);
+  }
+  .modal.is-on .card{transform:none}
+  .modal .close{
+    position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;
+    background:rgba(255,255,255,.7);display:grid;place-items:center;color:#7c6250;
+    box-shadow:0 4px 12px rgba(80,50,30,.12);z-index:2;
+  }
+  .kicker{font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:#a98a6d}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  /* cd case */
+  #m-case .card{background:linear-gradient(180deg,#f8efe2,#efe0cd)}
+  #m-case .inner{display:grid;grid-template-columns:1.05fr 1fr;gap:26px;padding:30px}
+  #m-case .art{
+    aspect-ratio:1;border-radius:12px;overflow:hidden;background:#e3d3bd;
+    box-shadow:0 16px 34px rgba(90,55,30,.22);display:grid;place-items:center;
+  }
+  #m-case .art img{width:100%;height:100%;object-fit:cover}
+  #m-case .disc{
+    display:grid;place-items:center;
+  }
+  #m-case .disc .vinyl{
+    position:relative;width:100%;aspect-ratio:1;border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 50%, #f0e4d2 0 8%, rgba(0,0,0,0) 8.5%),
+      repeating-radial-gradient(circle at 50% 50%, #1b1512 0 1.6px, #241d19 1.6px 3.2px);
+    box-shadow:0 18px 40px rgba(60,35,20,.32), inset 0 0 60px rgba(255,220,180,.12);
+    display:grid;place-items:center;
+  }
+  #m-case .disc .label{
+    width:44%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#e7d6c0;
+    box-shadow:0 0 0 1px rgba(255,255,255,.3);
+  }
+  #m-case .disc .label img{width:100%;height:100%;object-fit:cover}
+  #m-case .playbtn{
+    margin-top:18px;display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;
+    background:#4a3628;color:#f8ecdc;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;
+  }
+  #m-case h3{margin:6px 0 4px;font:400 30px/1.15 Georgia,serif;color:#4a3628}
+  #m-case p{margin:8px 0 0;color:#7d6553;font-size:13.5px;line-height:1.7}
+  #m-case .tracklist{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:#8a7057}
+  #m-case .tracklist div{display:flex;justify-content:space-between;padding:5px 0}
+
+  /* book */
+  #m-book .card{background:transparent;box-shadow:none;overflow:visible}
+  #m-book .spread{
+    display:grid;grid-template-columns:1fr 1fr;border-radius:16px;overflow:hidden;
+    background:var(--cream);box-shadow:var(--shadow);
+  }
+  #m-book .page{padding:34px 30px;position:relative;min-height:340px}
+  #m-book .page + .page{border-left:1px solid rgba(180,150,120,.28)}
+  #m-book .page::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg, rgba(150,110,70,.10), rgba(0,0,0,0) 18%);
+  }
+  #m-book .page.right::after{background:linear-gradient(270deg, rgba(150,110,70,.10), rgba(0,0,0,0) 18%)}
+  #m-book .belongs{font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:#a98a6d}
+  #m-book .name{font:400 40px/1.1 Georgia,serif;margin:10px 0 0;color:#4a3628}
+  #m-book .with{margin-top:26px;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:#a98a6d}
+  #m-book .from{font:italic 400 26px/1.2 Georgia,serif;margin-top:6px;color:#6b5241}
+  #m-book .polaroid{
+    margin-top:26px;width:150px;background:#fff;padding:9px 9px 30px;transform:rotate(-3deg);
+    box-shadow:0 10px 22px rgba(90,55,30,.18);
+  }
+  #m-book .polaroid .ph{aspect-ratio:1;background:#e8d8c4;overflow:hidden;display:grid;place-items:center}
+  #m-book .polaroid .ph img{width:100%;height:100%;object-fit:cover}
+  #m-book .handwritten{font:italic 400 22px/1.3 "Segoe Script","Bradley Hand",cursive;color:#6a5140;transform:rotate(-4deg);margin-top:26px}
+  #m-book .editor{margin-top:22px}
+  #m-book textarea{
+    width:100%;min-height:74px;resize:vertical;border-radius:10px;border:1px solid var(--line);
+    background:#fdf7ec;padding:10px 12px;font:inherit;font-size:13.5px;color:var(--ink);outline:none;
+  }
+  #m-book textarea:focus{border-color:#c9a686;box-shadow:0 0 0 3px rgba(201,166,134,.18)}
+  #m-book .done{
+    margin-top:10px;padding:10px 20px;border-radius:999px;background:#4a3628;color:#f8ecdc;
+    font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  }
+  #m-book .saved{font:italic 400 20px/1.4 Georgia,serif;color:#6a5140}
+  #m-book .edit{font-size:11px;color:#a98a6d;text-decoration:underline;margin-left:10px}
+  .is-off{display:none !important}
+
+  /* letter */
+  #m-letter .card{background:linear-gradient(180deg,#fbf4e7,#f4e8d5);width:min(640px,94vw)}
+  #m-letter .inner{padding:46px 46px 40px}
+  #m-letter h2{margin:14px 0 0;font:italic 400 34px/1.2 Georgia,serif;color:#4a3628}
+  #m-letter p{margin:20px 0 0;font:400 16.5px/1.85 Georgia,serif;color:#5d4838}
+  #m-letter .sign{margin-top:26px;font:italic 400 26px/1.2 Georgia,serif;color:#6b5241}
+  #m-letter .rule{height:1px;background:rgba(180,150,120,.4);margin:26px 0 0}
+
+  /* photo */
+  #m-photo .card{background:transparent;box-shadow:none;width:auto}
+  #m-photo img{max-width:min(560px,88vw);max-height:80vh;border-radius:10px;box-shadow:0 30px 60px rgba(20,10,4,.45)}
+  #m-photo .slot-empty{width:min(420px,80vw);aspect-ratio:3/4;border-radius:12px;border:2px dashed #e0c5a6;background:#f4e7d7;display:grid;place-items:center;color:#b58f6b;font:600 14px ui-monospace,monospace}
+
+  /* flatlay ending */
+  #flatlay{
+    position:fixed;inset:0;z-index:70;display:grid;place-items:center;
+    background:
+      radial-gradient(ellipse 70% 60% at 46% 44%, #fbf3e6 0%, #f4e7d6 62%, #ecdcc6 100%);
+    opacity:0;pointer-events:none;transition:opacity .7s ease;
+  }
+  #flatlay.is-on{opacity:1;pointer-events:auto}
+  #flatlay .scene2{position:relative;width:min(880px,92vw);aspect-ratio:16/9}
+  #flatlay .closeflat{
+    position:absolute;top:2%;right:2%;font-size:10.5px;letter-spacing:.24em;
+    text-transform:uppercase;color:#b0937a;
+  }
+  #flatlay .fl-card{
+    position:absolute;left:7%;top:15%;width:24%;aspect-ratio:3/4;transform:rotate(-6deg);
+    background:#fdf8ec;border:1px solid #e9d8bf;border-radius:3px;
+    padding:24px 22px;color:#5d4838;box-shadow:0 26px 44px rgba(120,80,50,.20);
+  }
+  #flatlay .fl-card .k{font:600 8px ui-monospace,monospace;letter-spacing:.22em;color:#b08a5f;text-transform:uppercase}
+  #flatlay .fl-card .t{margin-top:16px;font:italic 400 13.5px/1.65 Georgia,serif}
+  #flatlay .fl-card .s{margin-top:18px;font:italic 400 13px Georgia,serif;color:#8a6b52}
+  #flatlay .fl-cd{
+    position:absolute;left:37%;top:6%;width:22%;aspect-ratio:1;border-radius:50%;
+    background:repeating-radial-gradient(circle at 50% 50%, #241d19 0 1.8px, #2e2621 1.8px 3.6px);
+    display:grid;place-items:center;box-shadow:0 26px 46px rgba(60,40,25,.28);
+  }
+  #flatlay .fl-cd .lbl{width:36%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#e6d5bf;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  #flatlay .fl-cd .lbl img{width:100%;height:100%;object-fit:cover}
+  #flatlay .fl-tape{
+    position:absolute;left:38%;top:56%;width:25%;aspect-ratio:1.58;transform:rotate(5deg);
+    background:#efe3cf;border:1px solid #ddc9ac;border-radius:9px;
+    box-shadow:0 22px 38px rgba(120,80,50,.20);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9%;
+  }
+  #flatlay .fl-tape .band{
+    font:600 7.5px ui-monospace,monospace;letter-spacing:.26em;color:#b08a5f;
+    border-top:1px solid #ddc9ac;border-bottom:1px solid #ddc9ac;padding:5px 0;width:66%;text-align:center;
+  }
+  #flatlay .fl-tape .reels{display:flex;gap:14%}
+  #flatlay .fl-tape .reels span{
+    width:22px;height:22px;border-radius:50%;background:#cbb397;
+    box-shadow:inset 0 0 0 3px #e6d8c2, inset 0 0 0 7px #bfa78a;
+  }
+  #flatlay .fl-strip{
+    position:absolute;left:66%;top:24%;width:10%;aspect-ratio:1/3.1;transform:rotate(-7deg);
+    background:#fff;padding:6px 6px 18px;box-shadow:0 18px 30px rgba(120,80,50,.18);
+    display:flex;flex-direction:column;gap:6%;
+  }
+  #flatlay .fl-strip .ph{width:100%;flex:1;background-size:cover;background-position:center;background-color:#e8d8c4;border-radius:1px}
+  #flatlay .fl-mac{position:absolute;width:5.4%;aspect-ratio:1;border-radius:50%;box-shadow:0 12px 20px rgba(120,80,50,.18)}
+  #flatlay .fl-mac.a{left:10%;bottom:14%;background:#e9b7b0}
+  #flatlay .fl-mac.b{left:18%;bottom:9%;background:#e8d3ae}
+  #flatlay .fl-mac.c{left:26%;bottom:15%;background:#cfa9b8}
+  #flatlay .fl-heart{position:absolute;color:#d98a92}
+  #flatlay .endnote{
+    position:absolute;bottom:1%;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:9px;color:#a98a6d;
+    font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+  }
+  #flatlay .endnote .ig{width:15px;height:15px;border-radius:4px;border:1.4px solid currentColor;display:grid;place-items:center}
+
+  /* mobile */
+  @media (max-width:720px){
+    #m-case .inner{grid-template-columns:1fr;padding:24px;gap:18px}
+    #m-book .spread{grid-template-columns:1fr}
+    #m-book .page + .page{border-left:0;border-top:1px solid rgba(180,150,120,.28)}
+    #m-letter .inner{padding:34px 26px 30px}
+    #m-letter h2{font-size:27px}
+    #m-letter p{font-size:15px}
+    #music .title{max-width:44vw;font-size:11px}
+    .ctrl{padding:10px 14px;font-size:10px}
+  }
+  .slot-empty{
+    display:grid;place-items:center;text-align:center;line-height:1.7;
+    border:2px dashed #dcc0a0;background:#f4e7d7;color:#b58f6b;
+    font:600 13px ui-monospace,Menlo,monospace;
+  }
+  .modal .slot-empty{width:100%;height:100%;min-height:180px;border-radius:10px;font-size:12px}
+  #m-photo .slot-empty{width:min(420px,80vw);aspect-ratio:3/4;border-radius:12px;min-height:0}
+  #intro .slot-empty{width:min(64vmin,520px);aspect-ratio:3/4;border-radius:18px;font-size:14px}
+  /* missing-files helper */
+  #missing{
+    position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));
+    z-index:45;max-width:min(320px,72vw);padding:14px 16px;border-radius:14px;
+    background:rgba(250,243,233,.94);backdrop-filter:blur(10px);
+    box-shadow:0 16px 34px rgba(60,32,16,.20), inset 0 0 0 1px rgba(255,255,255,.6);
+    color:#7d6553;font-size:11.5px;line-height:1.7;
+    opacity:0;transform:translateY(8px);transition:opacity .5s, transform .5s;pointer-events:none;
+  }
+  #missing.is-on{opacity:1;transform:none;pointer-events:auto}
+  #missing b{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#a98a6d;margin-bottom:6px}
+  #missing code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8a6b52}
+  #missing ul{margin:0;padding-left:16px}
+  #missing .x{position:absolute;top:8px;right:10px;font-size:13px;color:#b0937a}
+  @media (max-width:720px){ #missing{display:none} }
+  #tip{
+    position:fixed;z-index:38;pointer-events:none;transform:translate(-50%,-160%);
+    padding:6px 12px;border-radius:999px;background:rgba(58,44,32,.82);
+    color:#f6e7d4;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+    opacity:0;transition:opacity .18s;white-space:nowrap;
+  }
+  #tip.is-on{opacity:1}
+  @media (hover:none){ #tip{display:none} }
+</style>
+<script>window.slotFallback = function(img){var d=document.createElement('div');d.className='slot-empty';d.textContent=img.dataset.slot||'image';img.replaceWith(d);};</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="warm"></div>
+<div id="vignette"></div>
+
+<div id="intro">
+  <div class="bouquet">
+    <img src="assets/flowers.jpg" alt="bouquet" data-slot="flowers.jpg" onerror="slotFallback(this)">
+  </div>
+  <div class="hint">
+    <div class="pill">tap to reveal</div>
+    <div class="tiny">sound on</div>
+  </div>
+</div>
+
+  <div id="music">
+  <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg>
+  <span class="title" id="song-title">Ed Sheeran - Perfect</span>
+  <button data-act="restart" aria-label="previous">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-11-7z"/></svg>
+  </button>
+  <button class="play" data-act="toggle" aria-label="play">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+  <button data-act="next" aria-label="next">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
+  </button>
+</div>
+
+
+<div id="tip"></div>
+<div id="world-ui">
+  <div id="laptop-play">tap the laptop</div>
+
+  <div id="controls">
+    <button class="ctrl" id="mute" aria-label="mute">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+      sound
+    </button>
+    <button class="ctrl" id="eject" aria-label="eject">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5 4 14h16z"/><path d="M4 18h16"/></svg>
+      eject
+    </button>
+    <button class="ctrl" id="open-flatlay" aria-label="the gift">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.6-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.4 12 20 12 20z"/></svg>
+      the gift
+    </button>
+  </div>
+</div>
+
+<div class="modal" id="m-case"><div class="card">
+  <button class="close" data-close aria-label="close">✕</button>
+  <div class="inner">
+    <div class="art"><img src="assets/cover.jpg" alt="" data-slot="cover.jpg" onerror="slotFallback(this)"></div>
+    <div class="disc">
+      <div class="vinyl"><div class="label"><img src="assets/disc.jpg" alt="" data-slot="disc.jpg" onerror="slotFallback(this)"></div></div>
+      <button class="playbtn" id="case-play">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        play the film
+      </button>
+    </div>
+  </div>
+  <div style="padding:0 30px 28px">
+    <div class="kicker">now showing</div>
+    <h3>the reel</h3>
+    <p>A little film I made for you. Press play and the laptop on the desk starts it too.</p>
+    <div class="tracklist">
+      <div><span>01 &nbsp;the beginning</span><span class="mono">02:14</span></div>
+      <div><span>02 &nbsp;the long way home</span><span class="mono">01:47</span></div>
+      <div><span>03 &nbsp;always</span><span class="mono">03:02</span></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal" id="m-book"><div class="card">
+  <button class="close" data-close aria-label="close">✕</button>
+  <div class="spread">
+    <div class="page">
+      <div class="belongs">this book belongs to</div>
+      <div class="name" id="book-to">Emma</div>
+      <div class="with">with love,</div>
+      <div class="from" id="book-from">Liam</div>
+      <div class="polaroid">
+        <div class="ph"><img src="assets/polaroid.jpg" alt="" data-slot="polaroid.jpg" onerror="slotFallback(this)"></div>
+      </div>
+    </div>
+    <div class="page right">
+      <div class="kicker">page 1</div>
+      <div class="handwritten" id="book-note-view">i love u</div>
+      <div class="editor">
+        <textarea id="book-note" placeholder="write something back…"></textarea>
+        <button class="done" id="book-done">done</button>
+        <button class="edit" id="book-edit">edit</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal" id="m-letter"><div class="card">
+  <button class="close" data-close aria-label="close">✕</button>
+  <div class="inner">
+    <div class="kicker" id="letter-kicker">a note for you</div>
+    <h2>a few words</h2>
+    <p id="letter-body"></p>
+    <div class="sign">— <span id="letter-sign">Liam</span></div>
+    <div class="rule"></div>
+  </div>
+</div></div>
+
+<div class="modal" id="m-photo"><div class="card">
+  <button class="close" data-close aria-label="close">✕</button>
+  <img src="assets/photo-frame.jpg" alt="" data-slot="photo-frame.jpg" onerror="slotFallback(this)">
+</div></div>
+
+<div id="flatlay">
+  <div class="scene2">
+    <button class="closeflat" data-close-flat>close</button>
+    <div class="fl-card">
+      <div class="k">a note for you</div>
+      <div class="t">every petal here is something small I never said out loud.</div>
+      <div class="s">— <span id="flat-sign">Liam</span></div>
+    </div>
+    <div class="fl-cd"><div class="lbl"><img src="assets/cover.jpg" alt="" data-slot="cover.jpg" onerror="slotFallback(this)"></div></div>
+    <div class="fl-tape">
+      <div class="band">side a</div>
+      <div class="reels"><span></span><span></span></div>
+    </div>
+    <div class="fl-strip">
+      <div class="ph" style="background-image:url('assets/photo-strip-1.jpg')"></div>
+      <div class="ph" style="background-image:url('assets/photo-strip-2.jpg')"></div>
+      <div class="ph" style="background-image:url('assets/polaroid.jpg')"></div>
+    </div>
+    <div class="fl-mac a"></div>
+    <div class="fl-mac b"></div>
+    <div class="fl-mac c"></div>
+    <svg class="fl-heart" style="right:30%;top:24%;width:20px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.6-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.4 12 20 12 20z"/></svg>
+    <svg class="fl-heart" style="right:24%;top:36%;width:13px;opacity:.6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.6-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.4 12 20 12 20z"/></svg>
+    <svg class="fl-heart" style="left:34%;top:26%;width:11px;opacity:.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.6-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.4 12 20 12 20z"/></svg>
+    <div class="endnote"><span class="ig"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></span><span id="flat-handle">@flowerisbloomingg</span></div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   GIFT — edit everything here. Names, song, letter, the little note.
+   ------------------------------------------------------------------ */
+window.GIFT = {
+  to: 'Emma',
+  from: 'Liam',
+  song: 'Ed Sheeran - Perfect',
+  handle: '@flowerisbloomingg',
+  letter: {
+    kicker: 'a note for you',
+    body: "I couldn't pick just one flower for you, so I brought the whole garden. Every petal here is something small I noticed about you and never said out loud. Look around the desk, open anything you like. It is all yours.",
+    sign: 'Liam'
+  },
+  book: { note: 'i love u' }
+};
+</script>
+<script defer src="assets/app.js"></script>
+<script>
+/* lists the files that are still missing, so the empty slots are obvious */
+(function () {
+  var files = ['flower.png','flowers.jpg','video.mp4','song.mp3','cover.jpg','disc.jpg',
+               'polaroid.jpg','photo-frame.jpg','photo-strip-1.jpg','photo-strip-2.jpg'];
+  var missing = [], left = files.length;
+  function probe(f) {
+    return new Promise(function (res) {
+      var el;
+      if (/\.mp4$/.test(f)) el = document.createElement('video');
+      else if (/\.mp3$/.test(f)) el = document.createElement('audio');
+      else el = new Image();
+      var done = false;
+      function ok(v) { if (done) return; done = true; res(v); }
+      el.onload = el.onloadeddata = el.oncanplay = function () { ok(true); };
+      el.onerror = function () { ok(false); };
+      el.src = 'assets/' + f;
+      setTimeout(function () { ok(false); }, 4000);
+    });
+  }
+  files.forEach(function (f) {
+    probe(f).then(function (there) {
+      if (!there) missing.push(f);
+      if (--left) return;
+      if (!missing.length) return;
+      var box = document.createElement('div');
+      box.id = 'missing';
+      box.innerHTML = '<button class="x" aria-label="close">×</button><b>still empty</b><ul>' +
+        missing.map(function (m) { return '<li><code>' + m + '</code></li>'; }).join('') +
+        '</ul><div style="margin-top:6px;opacity:.75">drop these in the <code>assets</code> folder</div>';
+      document.body.appendChild(box);
+      requestAnimationFrame(function () { box.classList.add('is-on'); });
+      box.querySelector('.x').addEventListener('click', function () { box.remove(); });
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  var names = { laptop: 'play the video', album: 'album book', case: 'the CD', letter: 'the letter', photo: 'the photo' };
+  var mx = 0, my = 0;
+  document.addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; });
+  document.addEventListener('zzhover', function () {
+    var a = window.__hover;
+    if (!a || !names[a]) { tip.classList.remove('is-on'); return; }
+    tip.textContent = names[a];
+    tip.style.left = mx + 'px';
+    tip.style.top = my + 'px';
+    tip.classList.add('is-on');
+  });
+})();
+</script>
+</body>
+</html>
